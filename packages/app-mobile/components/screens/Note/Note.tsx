@@ -116,6 +116,8 @@ type NoteStyles = {
 	toggleSpaceButtonContent: ViewStyle;
 	checkbox: ViewStyle & Pick<TextStyle, 'color'>;
 	markdownButtons: TextStyle;
+	exportProgressBar: ViewStyle;
+	exportDialogActions: ViewStyle;
 	lockedInShareBanner: TextStyle;
 	noteBodyViewerPreview?: ViewStyle;
 	titleContainer?: ViewStyle;

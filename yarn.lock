@@ -15361,8 +15361,8 @@ __metadata:
 
 "@react-native/gradle-plugin@patch:@react-native/gradle-plugin@npm%3A0.86.3#~/.yarn/patches/@react-native-gradle-plugin-npm-0.86.3-4fa1f7c9e1.patch":
   version: 0.86.3
-  resolution: "@react-native/gradle-plugin@patch:@react-native/gradle-plugin@npm%3A0.86.3#~/.yarn/patches/@react-native-gradle-plugin-npm-0.86.3-4fa1f7c9e1.patch::version=0.86.3&hash=bd2e47"
-  checksum: 10/39b559071548d3d363576401bb8485daa4ca85d034fb2fe7a51486ed83105e606796b26a1daddbd1944c9cd6ae60035424c0297ee84616b0f869edb5fd4d4619
+  resolution: "@react-native/gradle-plugin@patch:@react-native/gradle-plugin@npm%3A0.86.3#~/.yarn/patches/@react-native-gradle-plugin-npm-0.86.3-4fa1f7c9e1.patch::version=0.86.3&hash=c34433"
+  checksum: 10/ab0c0a01fc59477f529c48315003a86ea5aa0347684bd274b97cdd2e69c808b94a7f36e245eac34eac6541a6c73b828c30c64e4a1c394eedf5005cbaf1d5a3be
   languageName: node
   linkType: hard
 

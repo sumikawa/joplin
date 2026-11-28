@@ -123,3 +123,16 @@ index 26173fb55578417118679d6243de84146b6c8a9f..3af108f6c826611a94450e06d9720919
      // See comment above on JDK 11 support
      jvmTarget.set(JvmTarget.JVM_11)
      allWarningsAsErrors.set(
+diff --git a/settings.gradle.kts b/settings.gradle.kts
+--- a/settings.gradle.kts
++++ b/settings.gradle.kts
+@@ -13,7 +13,8 @@
+   }
+ }
+ 
+-plugins { id("org.gradle.toolchains.foojay-resolver-convention").version("1.0.0") }
++// JDK 17 and 21 are provisioned by the build environment. Use those local
++// toolchains instead of resolving a plugin for automatic JDK downloads.
+ 
+ include(
+     ":react-native-gradle-plugin",

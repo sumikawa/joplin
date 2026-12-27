@@ -207,12 +207,14 @@ describe('screens/Note/Note', () => {
 		unmount();
 	});
 
-	it('should synchronize Markdown editor scrolling with the DeX split preview', async () => {
+	it.each(['internal', 'page-window', 'page-document'])('should synchronize Markdown editor scrolling with the DeX split preview (%s)', async (scrollTarget) => {
 		await openNewNote({ title: 'Scroll sync', body: `# Scroll sync\n\n${'Paragraph\n\n'.repeat(100)}` });
 		const { unmount } = render(<WrappedNoteScreen dexSplitPreview={true}/>);
 		const editor = await getMarkdownEditorControl();
 		const editorWindow = await getWebViewWindowById('MarkdownEditor');
-		const editorScroller = editorWindow.document.querySelector('.cm-scroller');
+		const editorScroller = scrollTarget === 'internal'
+			? editorWindow.document.querySelector('.cm-scroller')
+			: editorWindow.document.scrollingElement ?? editorWindow.document.documentElement;
 		const previewDocument = await getNoteViewerDom();
 		await waitFor(() => expect(previewDocument.querySelector('h1')?.textContent).toBe('Scroll sync'));
 		const previewScroller = previewDocument.scrollingElement ?? previewDocument.documentElement;
@@ -225,11 +227,38 @@ describe('screens/Note/Note', () => {
 
 		for (const [fraction, expectedTop] of [[0.5, 750], [1, 1500], [0, 0]]) {
 			await act(async () => {
-				editor.setScrollPercent(fraction);
-				editorScroller.dispatchEvent(new editorWindow.Event('scroll'));
+				if (scrollTarget === 'internal') {
+					editor.setScrollPercent(fraction);
+					editorScroller.dispatchEvent(new editorWindow.Event('scroll'));
+				} else {
+					editorScroller.scrollTop = fraction * 3500;
+					const target = scrollTarget === 'page-window' ? editorWindow : editorWindow.document;
+					target.dispatchEvent(new editorWindow.Event('scroll'));
+				}
 			});
 			await waitFor(() => expect(previewScroller.scrollTop).toBe(expectedTop));
 		}
+		unmount();
+	});
+
+	it('should synchronize the plain text editor scroll with the DeX split preview', async () => {
+		Setting.setValue('editor.usePlainText', true);
+		store = createMockReduxStore();
+		setupGlobalStore(store);
+		await openNewNote({ title: 'Plain scroll', body: '# Plain scroll\n\nParagraph' });
+		const { unmount } = render(<WrappedNoteScreen dexSplitPreview={true}/>);
+		const editor = await screen.findByPlaceholderText('Add body');
+		const previewDocument = await getNoteViewerDom();
+		await waitFor(() => expect(previewDocument.querySelector('h1')?.textContent).toBe('Plain scroll'));
+		const previewScroller = previewDocument.scrollingElement ?? previewDocument.documentElement;
+		Object.defineProperties(previewScroller, {
+			scrollHeight: { configurable: true, value: 2000 },
+			clientHeight: { configurable: true, value: 500 },
+		});
+		fireEvent(editor, 'layout', { nativeEvent: { layout: { width: 400, height: 500, x: 0, y: 0 } } });
+		fireEvent(editor, 'contentSizeChange', { nativeEvent: { contentSize: { width: 400, height: 4000 } } });
+		fireEvent.scroll(editor, { nativeEvent: { contentOffset: { x: 0, y: 1750 } } });
+		await waitFor(() => expect(previewScroller.scrollTop).toBe(750));
 		unmount();
 	});
 

@@ -93,12 +93,39 @@ export const createEditorWithParent = ({
 };
 
 export const createMainEditor = (props: EditorProps) => {
+	const getPageScrollFraction = () => {
+		const element = document.scrollingElement ?? document.documentElement;
+		const maxScroll = element.scrollHeight - element.clientHeight;
+		return maxScroll > 0 ? Math.max(0, Math.min(1, element.scrollTop / maxScroll)) : null;
+	};
+	let lastScrollFraction: number|null = null;
+	const reportScroll = (fraction: number) => {
+		if (fraction === lastScrollFraction) return;
+		lastScrollFraction = fraction;
+		void messenger.remoteApi.onEditorEvent({ kind: EditorEventType.Scroll, fraction });
+	};
+	const onPageScroll = () => {
+		const fraction = getPageScrollFraction();
+		if (fraction !== null) reportScroll(fraction);
+	};
+
 	const control = createEditorWithParent({
 		...props,
 		onEvent: (event) => {
+			if (event.kind === EditorEventType.Scroll) {
+				// Mobile WebViews scroll the page, even when CodeMirror reports an internal scroll.
+				reportScroll(getPageScrollFraction() ?? event.fraction);
+				return;
+			}
+			if (event.kind === EditorEventType.Remove) {
+				window.removeEventListener('scroll', onPageScroll);
+				document.removeEventListener('scroll', onPageScroll);
+			}
 			void messenger.remoteApi.onEditorEvent(event);
 		},
 	});
+	window.addEventListener('scroll', onPageScroll);
+	document.addEventListener('scroll', onPageScroll);
 
 	// Works around https://github.com/laurent22/joplin/issues/10047 by handling
 	// the text/uri-list MIME type when pasting, rather than sending the paste event

@@ -220,6 +220,8 @@ class NoteScreenComponent extends BaseScreenComponent<ComponentProps, State> imp
 	// a re-render.
 	private lastBodyScroll: number|undefined = undefined;
 	private splitPreviewRef = React.createRef<NoteBodyViewerControl>();
+	private plainEditorContentHeight = 0;
+	private plainEditorViewportHeight = 0;
 
 	private saveActionQueues_: Record<string, AsyncActionQueue>;
 	private doFocusUpdate_: boolean;
@@ -2202,6 +2204,18 @@ class NoteScreenComponent extends BaseScreenComponent<ComponentProps, State> imp
 							value={note.body}
 							onChangeText={this.onPlainEditorTextChange}
 							onSelectionChange={this.onPlainEditorSelectionChange}
+							onContentSizeChange={event => {
+								this.plainEditorContentHeight = event.nativeEvent.contentSize.height;
+							}}
+							onLayout={event => {
+								this.plainEditorViewportHeight = event.nativeEvent.layout.height;
+							}}
+							onScroll={event => {
+								const maxScroll = this.plainEditorContentHeight - this.plainEditorViewportHeight;
+								if (maxScroll > 0) {
+									this.onMarkdownEditorScroll({ fraction: event.nativeEvent.contentOffset.y / maxScroll });
+								}
+							}}
 							blurOnSubmit={false}
 							keyboardAppearance={theme.keyboardAppearance}
 							placeholder={_('Add body')}

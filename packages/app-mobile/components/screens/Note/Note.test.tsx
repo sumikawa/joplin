@@ -204,7 +204,7 @@ describe('screens/Note/Note', () => {
 	});
 
 	it('should synchronize Markdown editor scrolling with the DeX split preview', async () => {
-		await openNewNote({ title: 'Scroll sync', body: '# Scroll sync\n\n' + 'Paragraph\n\n'.repeat(100) });
+		await openNewNote({ title: 'Scroll sync', body: `# Scroll sync\n\n${'Paragraph\n\n'.repeat(100)}` });
 		const { unmount } = render(<WrappedNoteScreen dexSplitPreview={true}/>);
 		const editor = await getMarkdownEditorControl();
 		const editorWindow = await getWebViewWindowById('MarkdownEditor');

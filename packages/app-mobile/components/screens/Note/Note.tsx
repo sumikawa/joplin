@@ -3,7 +3,7 @@ import uuid from '@joplin/lib/uuid';
 import Setting from '@joplin/lib/models/Setting';
 import shim from '@joplin/lib/shim';
 import UndoRedoService from '@joplin/lib/services/UndoRedoService';
-import NoteBodyViewer from '../../NoteBodyViewer/NoteBodyViewer';
+import NoteBodyViewer, { NoteBodyViewerControl } from '../../NoteBodyViewer/NoteBodyViewer';
 import checkPermissions from '../../../utils/checkPermissions';
 import NoteEditor from '../../NoteEditor/NoteEditor';
 import { EditorControl } from '../../NoteEditor/types';
@@ -219,6 +219,7 @@ class NoteScreenComponent extends BaseScreenComponent<ComponentProps, State> imp
 	// This isn't in this.state because we don't want changing scroll to trigger
 	// a re-render.
 	private lastBodyScroll: number|undefined = undefined;
+	private splitPreviewRef = React.createRef<NoteBodyViewerControl>();
 
 	private saveActionQueues_: Record<string, AsyncActionQueue>;
 	private doFocusUpdate_: boolean;
@@ -2025,7 +2026,11 @@ class NoteScreenComponent extends BaseScreenComponent<ComponentProps, State> imp
 		);
 	};
 
-	private onMarkdownEditorScroll = () => {};
+	private onMarkdownEditorScroll = (event: ScrollEventSlice) => {
+		if (this.props.dexSplitPreview) {
+			this.splitPreviewRef.current?.setScrollPercent(event.fraction);
+		}
+	};
 
 	public onBodyViewerCheckboxChange(newBody: string) {
 		void this.saveOneProperty('body', newBody);
@@ -2244,6 +2249,7 @@ class NoteScreenComponent extends BaseScreenComponent<ComponentProps, State> imp
 
 		if (this.props.dexSplitPreview && this.props.editorType === EditorType.Markdown && !noteLockPanelVisible && !editorView) {
 			const preview = !note || !note.body.trim() ? null : <NoteBodyViewer
+				ref={this.splitPreviewRef}
 				key={this.props.textLayoutKey}
 				style={this.styles().noteBodyViewer}
 				paddingBottom={150}

@@ -4,7 +4,7 @@ import { describe, it, beforeEach } from '@jest/globals';
 import { render, screen, waitFor } from '../../utils/testing/testingLibrary';
 
 
-import NoteBodyViewer from './NoteBodyViewer';
+import NoteBodyViewer, { NoteBodyViewerControl } from './NoteBodyViewer';
 import Setting from '@joplin/lib/models/Setting';
 import { resourceFetcher, setupDatabaseAndSynchronizer, supportDir, switchClient, synchronizerStart } from '@joplin/lib/testing/test-utils';
 import { MarkupLanguage } from '@joplin/renderer';
@@ -29,6 +29,7 @@ interface WrapperProps {
 	noteResources?: Record<string, ResourceInfo>;
 	onScroll?: ()=> void;
 	onMarkForDownload?: OnMarkForDownloadCallback;
+	viewerRef?: React.Ref<NoteBodyViewerControl>;
 }
 
 const emptyObject = {};
@@ -42,10 +43,12 @@ const WrappedNoteViewer: React.FC<WrapperProps> = (
 		noteResources = emptyObject,
 		onScroll = noOpFunction,
 		onMarkForDownload,
+		viewerRef,
 	}: WrapperProps,
 ) => {
 	return <TestProviderStack store={testStore}>
 		<NoteBodyViewer
+			ref={viewerRef}
 			style={emptyObject}
 			noteBody={noteBody}
 			noteMarkupLanguage={MarkupLanguage.Markdown}
@@ -113,6 +116,29 @@ describe('NoteBodyViewer', () => {
 		await expectHeaderToBe('Test 2');
 		screen.rerender(<WrappedNoteViewer noteBody='# Test 3'/>);
 		await expectHeaderToBe('Test 3');
+	});
+
+	it('should scroll the mounted preview through its full scrollable range without re-rendering it', async () => {
+		const viewerRef = React.createRef<NoteBodyViewerControl>();
+		render(<WrappedNoteViewer noteBody='# Scroll preview' viewerRef={viewerRef}/>);
+		const document = await getNoteViewerDom();
+		await waitFor(() => expect(document.querySelector('h1')?.textContent).toBe('Scroll preview'));
+		const heading = document.querySelector('h1');
+		const scrollingElement = document.scrollingElement ?? document.documentElement;
+		Object.defineProperties(scrollingElement, {
+			scrollHeight: { configurable: true, value: 2000 },
+			clientHeight: { configurable: true, value: 500 },
+		});
+
+		viewerRef.current.setScrollPercent(0.5);
+		expect(scrollingElement.scrollTop).toBe(750);
+		viewerRef.current.setScrollPercent(1);
+		expect(scrollingElement.scrollTop).toBe(1500);
+		viewerRef.current.setScrollPercent(0);
+		expect(scrollingElement.scrollTop).toBe(0);
+		viewerRef.current.setScrollPercent(Number.NaN);
+		expect(scrollingElement.scrollTop).toBe(0);
+		expect(document.querySelector('h1')).toBe(heading);
 	});
 
 	it('should support basic renderer plugins', async () => {

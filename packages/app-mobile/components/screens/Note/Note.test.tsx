@@ -50,15 +50,16 @@ const mockUseVisiblePluginEditorViewIds = useVisiblePluginEditorViewIds as jest.
 jest.retryTimes(2);
 
 interface WrapperProps {
+	dexSplitPreview?: boolean;
 }
 
 let store: Store<AppState>;
 const { waitForNoteToMatch, openExistingNote, openNewNote, openNoteActionsMenu } = createNoteTestHelpers(() => store);
 
 const mockNavigation = { state: { } };
-const WrappedNoteScreen: React.FC<WrapperProps> = _props => {
+const WrappedNoteScreen: React.FC<WrapperProps> = props => {
 	return <TestProviderStack store={store}>
-		<NoteScreen navigation={mockNavigation}/>
+		<NoteScreen navigation={mockNavigation} dexSplitPreview={props.dexSplitPreview}/>
 	</TestProviderStack>;
 };
 
@@ -199,6 +200,32 @@ describe('screens/Note/Note', () => {
 		const renderedNote = await getNoteViewerDom();
 		expect(renderedNote.querySelector('h1')).toMatchObject({ textContent: 'Testing...' });
 
+		unmount();
+	});
+
+	it('should synchronize Markdown editor scrolling with the DeX split preview', async () => {
+		await openNewNote({ title: 'Scroll sync', body: '# Scroll sync\n\n' + 'Paragraph\n\n'.repeat(100) });
+		const { unmount } = render(<WrappedNoteScreen dexSplitPreview={true}/>);
+		const editor = await getMarkdownEditorControl();
+		const editorWindow = await getWebViewWindowById('MarkdownEditor');
+		const editorScroller = editorWindow.document.querySelector('.cm-scroller');
+		const previewDocument = await getNoteViewerDom();
+		await waitFor(() => expect(previewDocument.querySelector('h1')?.textContent).toBe('Scroll sync'));
+		const previewScroller = previewDocument.scrollingElement ?? previewDocument.documentElement;
+		for (const [element, height] of [[editorScroller, 4000], [previewScroller, 2000]] as const) {
+			Object.defineProperties(element, {
+				scrollHeight: { configurable: true, value: height },
+				clientHeight: { configurable: true, value: 500 },
+			});
+		}
+
+		for (const [fraction, expectedTop] of [[0.5, 750], [1, 1500], [0, 0]]) {
+			await act(async () => {
+				editor.setScrollPercent(fraction);
+				editorScroller.dispatchEvent(new editorWindow.Event('scroll'));
+			});
+			await waitFor(() => expect(previewScroller.scrollTop).toBe(expectedTop));
+		}
 		unmount();
 	});
 

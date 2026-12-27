@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 import useOnMessage, { HandleMessageCallback, OnMarkForDownloadCallback } from './hooks/useOnMessage';
-import { useRef, useCallback } from 'react';
+import { forwardRef, Ref, useRef, useCallback, useImperativeHandle } from 'react';
 import { View, ViewStyle } from 'react-native';
 import ExtendedWebView from '../ExtendedWebView';
 import { WebViewControl } from '../ExtendedWebView/types';
@@ -19,6 +19,11 @@ import { OnScrollCallback } from '../../contentScripts/rendererBundle/types';
 import Logger from '@joplin/utils/Logger';
 
 const perfLogger = Logger.create('NoteBodyViewer-perf');
+
+export interface NoteBodyViewerControl {
+	// Fraction of the scrollable range, from the top (0) to the bottom (1).
+	setScrollPercent(fraction: number): void;
+}
 
 interface Props {
 	themeId: number;
@@ -48,8 +53,23 @@ const onJoplinLinkClick = async (message: string) => {
 	}
 };
 
-function NoteBodyViewer(props: Props) {
+function NoteBodyViewer(props: Props, ref: Ref<NoteBodyViewerControl>) {
 	const webviewRef = useRef<WebViewControl>(null);
+
+	useImperativeHandle(ref, () => ({
+		setScrollPercent(fraction: number) {
+			if (!Number.isFinite(fraction)) return;
+			const clampedFraction = Math.max(0, Math.min(1, fraction));
+			webviewRef.current?.injectJS(`
+				(() => {
+					const element = document.scrollingElement ?? document.documentElement;
+					if (element) {
+						element.scrollTop = ${clampedFraction} * Math.max(0, element.scrollHeight - element.clientHeight);
+					}
+				})();
+			`);
+		},
+	}), []);
 
 	const onScroll = props.onScroll;
 
@@ -127,4 +147,4 @@ export default connect((state: AppState) => ({
 	fontSize: state.settings['style.viewer.fontSize'] + 1,
 	pluginStates: state.pluginService.plugins,
 	showNoteLinkIcon: state.settings['notes.showNoteLinkIcon'],
-}))(NoteBodyViewer);
+}), null, null, { forwardRef: true })(forwardRef(NoteBodyViewer));

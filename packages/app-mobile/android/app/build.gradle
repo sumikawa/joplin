@@ -95,8 +95,8 @@ android {
         applicationId "net.cozic.joplin"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-		versionCode 2097826
-		versionName "3.8.3"
+		versionCode 2097827
+		versionName "3.8.4"
         manifestPlaceholders = [usesCleartextTraffic: "false"]
         buildConfigField "boolean", "IS_DEX_EMULATOR_TEST", "false"
 
